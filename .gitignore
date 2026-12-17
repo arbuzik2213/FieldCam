@@ -1,1 +1,7 @@
 build/
+
+*.uasset
+*.uexp
+*.ubulk
+*.jks
+*.keystore
