@@ -1,0 +1,26 @@
+<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>FieldCam</title>
+<style>
+*{touch-action:none;user-select:none;-webkit-user-select:none;box-sizing:border-box}
+body{margin:0;background:#101415;color:white;font:bold 13px monospace;overflow:hidden}
+canvas{position:fixed;inset:0;z-index:-1}
+header,aside{position:absolute;top:6%;letter-spacing:2px;text-shadow:0 2px 4px #000}
+header{left:6%}aside{right:6%}b{color:#ff633e}small{display:block;margin-top:5px;opacity:.76}
+button,#pad{position:absolute;border:1px solid #fff7;background:#10181e52;border-radius:100%;color:white;font:bold 12px monospace;width:15vmin;height:15vmin;display:grid;place-items:center}
+button:active,.on{background:#ff653785}
+#pad{left:8%;bottom:10%;width:29vmin;height:29vmin}
+#knob{width:42%;height:42%;border-radius:50%;background:#ffffff55;border:1px solid #fff9}
+#fire{right:7%;bottom:11%;width:21vmin;height:21vmin;border:3px double #ffb995;font-size:28px}
+#aim{right:6%;bottom:38%;font-size:25px}
+#reload{right:23%;bottom:8%;font-size:17px}
+#dot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-shadow:0 0 3px black;font-size:19px}
+footer{position:absolute;bottom:6%;width:100%;text-align:center;pointer-events:none;text-shadow:1px 1px 3px black}
+@media(pointer:fine){button,#pad{opacity:.4}}
+</style>
+<header><b>●</b> REC &nbsp; FC–01<small id="time"></small></header>
+<aside>МИШЕНИ <span id="score">00</span><small>СЕКТОР / 07</small></aside>
+<div id="pad"><div id="knob"></div></div>
+<button id="fire">◉</button><button id="aim">⌖</button><button id="reload">↻</button>
+<div id="dot">·</div><footer id="ammo">30 / ∞</footer>
+<script src="three.min.js"></script><script src="game.js"></script></html>
