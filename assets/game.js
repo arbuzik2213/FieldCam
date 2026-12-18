@@ -1,4 +1,5 @@
 'use strict';
+let inMenu=true;
 const T=THREE, $=id=>document.getElementById(id), scene=new T.Scene(),
  cam=new T.PerspectiveCamera(78,1,.018,70), renderer=new T.WebGLRenderer({antialias:false});
 document.body.append(renderer.domElement);
@@ -139,7 +140,7 @@ let yaw=0,pitch=0,heading=0,elevation=0,roll=0,kick=0,recoil=0,vx=0,vz=0,
  px=0,py=0,rounds=30,points=0,cool=0,reload=0,hit=0;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),ease=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
 function turn(dx,dy){
- const s=2.05/innerHeight*(1-.5*ads);
+ const s=settings.sensitivity*.01*2.05/innerHeight*(1-.5*ads);
  yaw-=dx*s;pitch=clamp(pitch-dy*s,-1.33,1.33)
 }
 function move(e){
@@ -161,6 +162,7 @@ function equip(index){
  slot=index;selector.selectedIndex=index;rounds=magazines[index];
  reload=reloadLength=0;cool=.18;trigger=null;keys.Space=0;recoil=kick=0;
  rig.equip(index);
+ remember(index);
  if(rounds)rig.play("Draw",.72);
  if(!rounds)refill();
 }
@@ -171,6 +173,7 @@ function refill(){
  rig.play(rounds?'ReloadPartial_Calm01':'ReloadEmpty_Calm01',reloadLength);
 }
 onpointerdown=e=>{
+ if(inMenu||e.target.closest("#pause"))return;
  unlockAudio();
  if(e.target.closest("select"))return;
  e.target.setPointerCapture(e.pointerId);
@@ -187,26 +190,30 @@ onpointercancel=onpointerup=e=>{
  if(trigger===e.pointerId)trigger=null
 };
 oncontextmenu=()=>false;
-onkeydown=e=>{unlockAudio();if(e.target.tagName==="SELECT")return;if(/^Digit[1-7]$/.test(e.code))equip(+e.code.slice(-1)-1);keys[e.code]=1;if(e.code==='KeyR')refill();if(e.code==='KeyQ'&&!e.repeat)aim.dispatchEvent(new Event('toggleScope'))};
+onkeydown=e=>{if(inMenu||e.code==="Escape")return;unlockAudio();if(e.target.tagName==="SELECT")return;if(/^Digit[1-7]$/.test(e.code))equip(+e.code.slice(-1)-1);keys[e.code]=1;if(e.code==='KeyR')refill();if(e.code==='KeyQ'&&!e.repeat)aim.dispatchEvent(new Event('toggleScope'))};
 aim.addEventListener('toggleScope',()=>{zoom=!zoom;aim.classList.toggle('on',zoom)});
 onkeyup=e=>keys[e.code]=0;
-onblur=()=>{stick=look=trigger=null;mx=my=0;for(let k in keys)keys[k]=0;$('knob').style.transform=''};
+function releaseInputs(){stick=look=trigger=null;mx=my=0;for(let k in keys)keys[k]=0;$('knob').style.transform=''};
 const ray=new T.Raycaster();
 function shoot(){
+ stats.shots++;
  rig.play('Fire',.24);
  cool=[.097,.106,.088,.095,.082,.102,.094][slot];rounds--;sound();kick+=.029;recoil=.068;yaw+=(Math.random()-.5)*.016;
  scene.updateMatrixWorld();ray.setFromCamera({x:0,y:0},cam);
  const obj=ray.intersectObjects(scene.children.filter(o=>o!==cam&&o.visible),true)[0]?.object;
  if(obj&&targets.includes(obj.parent)){
   sun.shadow.needsUpdate=true;obj.parent.visible=false;obj.parent.userData.timer=2.8;hit=.16;
+  stats.hits++;
   $('score').textContent=String(++points).padStart(2,'0')
  }
- if(!rounds)refill()
+ if(!rounds)refill();
+ saveStats()
 }
 function free(a,b){return !walls.some(([u,v,w,d])=>Math.abs(a-u)<w&&Math.abs(b-v)<d)}
 let last=performance.now(),elapsed=0;
 function frame(now){
  requestAnimationFrame(frame);
+ if(inMenu){drawLobby(now);last=now;return}
  const dt=Math.min(.05,(now-last)/1000);last=now;elapsed+=dt;
  ads=ease(ads,reload?0:+zoom,14,dt);
  let a=mx+(keys.KeyD||0)-(keys.KeyA||0),b=my+(keys.KeyS||0)-(keys.KeyW||0);
@@ -218,10 +225,10 @@ function frame(now){
  const prevStep=Math.floor(step/Math.PI);
  step+=dt*pace*9.5;
  if(Math.floor(step/Math.PI)!==prevStep&&pace>.08)sample('step'+(prevStep%3),.42);
- const sway=Math.sin(step)*pace,bob=Math.cos(2*step)*pace,
+ const sway=Math.sin(step)*pace*settings.swayLevel*.01,bob=Math.cos(2*step)*pace*settings.swayLevel*.01,
  lag=clamp(yaw-heading,-.42,.42),up=clamp(pitch-elevation,-.3,.3);
  heading=ease(heading,yaw,17+ads*10,dt);elevation=ease(elevation,pitch,19+ads*10,dt);
- roll=ease(roll,(-a*.068+sway*.036+lag*.38)*(1-.65*ads),9,dt);
+ roll=ease(roll,((-a*.068+lag*.38)*settings.swayLevel*.01+sway*.036)*(1-.65*ads),9,dt);
  kick*=Math.exp(-10*dt);recoil*=Math.exp(-21*dt);
  cam.position.set(x+.046*sway*cs,1.49-.043*bob+.005*Math.sin(elapsed*3),z-.046*sway*sn);
  cam.rotation.set(elevation+kick-.014*bob,heading+.012*sway,roll,'YXZ');
@@ -242,4 +249,3 @@ function frame(now){
  renderer.setRenderTarget(rt);renderer.render(scene,cam);
  renderer.setRenderTarget(null);renderer.render(screen,ortho)
 }
-requestAnimationFrame(frame);

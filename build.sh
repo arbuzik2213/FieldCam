@@ -12,7 +12,7 @@ fi
 "$bt/d8" --min-api 26 --output build build/game/fieldcam/range/Main.class
 mkdir -p build/web
 python3 pack.py
-cp assets/*.js assets/index.html build/web/
+cp assets/*.js assets/*.css assets/index.html build/web/
 "$bt/aapt" package -f -M AndroidManifest.xml -I "$jar" -A build/web -F build/base.apk
 (cd build && zip -q base.apk classes.dex)
 "$bt/zipalign" -f 4 build/base.apk build/aligned.apk

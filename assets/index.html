@@ -22,10 +22,44 @@ select{width:50%;border:1px solid #fff6;border-radius:6px;padding:7px 3px;color:
 select:disabled{opacity:.55}
 @media(max-width:590px){header,aside{font-size:10px;letter-spacing:0}select{font-size:10px}}
 </style>
-<nav><select id="weapon" aria-label="Оружие"><option>АКМ</option><option>АКМ · 02</option><option>АК Тактика</option><option>АКМС</option><option>АК Компакт</option><option>РПК · 75</option><option>РПКМ · 75</option></select>
+<link rel="stylesheet" href="menu.css">
+<section id="lobby" aria-label="Главное меню">
+ <div class="strip"><span><i></i> FC–01 &nbsp; / &nbsp; <span id="mode">ОЖИДАНИЕ</span></span><div class="tabs" aria-label="Разделы">
+  <button data-panel="home">Главная</button><button data-panel="armory">Снаряжение</button>
+  <button data-panel="career">Статистика</button><button data-panel="options">Настройки</button>
+ </div><span>ОФЛАЙН <span class="meter"></span></span></div>
+ <div id="turntable" aria-label="Модель оружия. Проведите пальцем, чтобы повернуть"></div>
+ <div class="left" id="home">
+  <h1>FIELD<em>CAM</em></h1>
+  <div class="channel">ПОЛИГОН &nbsp; / &nbsp; СЕКТОР 07</div>
+  <div class="actions">
+   <button id="start" class="primary"><span id="startText">На полигон</span><svg viewBox="0 0 24 24"><path d="M2 12h19M13 4l8 8-8 8"/></svg></button>
+   <button id="armoryBtn">Арсенал<svg viewBox="0 0 24 24"><path d="M2 8h20v12H2zM8 8V4h8v4M2 13h20M7 11v5m10-5v5"/></svg></button>
+   <button id="setupBtn">Настройки<svg viewBox="0 0 24 24"><path d="M2 6h5m4 0h11M2 12h12m4 0h4M2 18h6m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg></button>
+  </div>
+ </div>
+ <div id="armory" class="sheet" hidden><button class="back">← ГЛАВНАЯ</button><h2>АРСЕНАЛ</h2><div id="catalog" class="scroll"></div></div>
+ <div id="career" class="sheet" hidden>
+  <button class="back">← ГЛАВНАЯ</button><h2>СТАТИСТИКА</h2>
+  <div id="stats"><p>Сбито мишеней <strong id="lifetimeHits">0</strong></p><p>Выстрелов <strong id="lifetimeShots">0</strong></p><p>Точность <strong id="accuracy">—</strong></p><p>За этот сеанс <strong id="sessionHits">0</strong></p></div>
+ </div>
+ <div id="options" class="sheet" hidden><button class="back">← ГЛАВНАЯ</button><h2>НАСТРОЙКИ</h2><div class="scroll">
+  <label><span>Звук</span><input id="volume" type="range" min="0" max="100"><output id="volumeOut"></output></label>
+  <label><span>Обзор</span><input id="sensitivity" type="range" min="30" max="200" step="5"><output id="sensitivityOut"></output></label>
+  <label><span>Качание</span><input id="swayLevel" type="range" min="0" max="100"><output id="swayLevelOut"></output></label>
+  <label><span>Тени</span><input id="shadows" type="checkbox"></label>
+  <button id="defaults">Сбросить настройки</button>
+ </div></div>
+ <div class="chooser"><button id="prev" aria-label="Предыдущее оружие" class="navkey">‹</button>
+  <button id="weaponLabel"><span id="weaponName"></span><span id="weaponCount"></span></button>
+  <button id="next" aria-label="Следующее оружие" class="navkey">›</button></div>
+ <div class="base"><span><i class="slash"></i> FC 0.6 <span id="crumb">/ &nbsp; ГЛАВНАЯ</span></span><button id="launch" hidden>На полигон →</button><span id="session">СЕАНС &nbsp; 00:00:00</span></div>
+</section>
+<div id="hud" hidden><button id="pause" aria-label="Пауза">❚❚</button>
+<nav><select id="weapon" aria-label="Оружие"><option>АКМ</option><option>АКМ · 02</option><option>АК Тактика</option><option>АКМС</option><option>АК Компакт</option><option>РПК</option><option>РПКМ</option></select>
 </nav><header><b>●</b> REC &nbsp; FC–01<small id="time"></small></header>
 <aside>МИШЕНИ <span id="score">00</span><small>СЕКТОР / 07</small></aside>
 <div id="pad"><div id="knob"></div></div>
 <button id="fire">◉</button><button id="aim">⌖</button><button id="reload">↻</button>
 <div id="dot">·</div><footer id="ammo">30 / ∞</footer>
-<script src="three.min.js"></script><script src="rig.js"></script><script src="loadout.js"></script><script src="audio.js"></script><script src="game.js"></script></html>
+</div><script src="three.min.js"></script><script src="rig.js"></script><script src="loadout.js"></script><script src="audio.js"></script><script src="game.js"></script><script src="menu.js"></script></html>

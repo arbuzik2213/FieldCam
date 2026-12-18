@@ -1,10 +1,10 @@
-let ac,master,handling=null;
+let ac,outputLevel,master,handling=null;
 const decoded=new Map();
 function unlockAudio(){
  if(!window.AudioContext)return;
  if(!ac){
   ac=new AudioContext();
-  master=ac.createDynamicsCompressor();master.connect(ac.destination);
+  master=ac.createDynamicsCompressor();outputLevel=ac.createGain();outputLevel.gain.value=settings.volume/100;master.connect(outputLevel);outputLevel.connect(ac.destination);
  }
  if(ac.state==='suspended')ac.resume();
 }
