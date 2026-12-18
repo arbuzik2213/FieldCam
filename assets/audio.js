@@ -25,11 +25,11 @@ async function sample(key,volume=1,duration=0,delay=0){
  const src=ac.createBufferSource(),gain=ac.createGain();
  if(token)token.source=src;
  src.buffer=buf;gain.gain.value=volume;
- src.playbackRate.value=duration?buf.duration/duration:.98+Math.random()*.04;
+ src.playbackRate.value=duration?1:.98+Math.random()*.04;
  src.connect(gain);gain.connect(master);src.start(ac.currentTime+delay);
 }
 let shotIndex=0;
 function sound(){
  const i=shotIndex++%3;
- sample('shot'+i,.85);sample('mech'+i,.44,0,.02);sample('tail'+i,.35,0,.045);
+ sample('shot'+i,.85);sample('mech'+i,.25,0,.02);sample('tail'+i,.16,0,.045);
 }

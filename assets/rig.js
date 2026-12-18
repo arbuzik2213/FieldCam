@@ -63,27 +63,10 @@ function setupRig(){
  ak.root.add(muzzle);muzzle.position.set(0,.06,-.59);muzzle.scale.set(.065,.065,.1);
  const {actions:A}=arms;
  let current='',age=0,duration=0;
- const menu=document.getElementById('clips');
- const labels={Idle_Loop01:'Покой',Aim_Idle_Loop:'Прицел',Walk_Loop:'Шаг',Fire:'Выстрел',Inspect:'Осмотр',Draw:'Достать',Equip:'Экипировать',Holster:'Убрать',DropGun:'Бросить',MagCheck_Empty:'Проверить пустой',MagCheck_Full:'Проверить полный',Jump_Start:'Прыжок',Jump_Loop:'В воздухе',Jump_End:'Приземление'};
- for(const key of Object.keys(A)){
-  const text=labels[key]||key.replace('ReloadEmpty','Пустой').replace('ReloadPartial','Неполный').replace('Calm','Обычная ').replace('Stressed','Быстрая ').split('_').join(' ');
-  menu.add(new Option(text,key));
- }
- menu.onchange=()=>{
-  const key=menu.value;menu.blur();trigger=null;keys.Space=0;
-  if(reload){menu.value='';return}
-  if(!key){idle();return}
-  play(key);
- };
- function resetDisplay(){
-  cancelHandling();menu.value='';
- }
  function play(key,seconds){
-  resetDisplay();
-  if(!seconds)menu.value=key;
+  cancelHandling();
   if(!A[key])return;
   current=key;age=0;duration=seconds||Math.min(5,A[key].getClip().duration);
-  if(!seconds&&key==='Fire')sound();
   if(samples[key.toLowerCase()])sample(key.toLowerCase(),.85,duration);
   const speedTime=seconds||A[key].getClip().duration;
   for(const rig of [arms,ak]){
@@ -99,7 +82,7 @@ function setupRig(){
 
  }
  function idle(){
-  resetDisplay();
+  cancelHandling();
   for(const r of [arms,ak])r.mixer.stopAllAction();
   current='';for(const k of ['Idle_Loop01','Walk_Loop','Aim_Idle_Loop'])A[k].reset().play()
  }
@@ -109,7 +92,7 @@ function setupRig(){
   age+=dt;
   if(current&&age>=duration&&!reload)idle();
 
-  if(!current||(current==='Fire'&&!menu.value)){
+  if(!current||current==='Fire'){
    const walk=Math.min(1,pace*1.4);
    // The remaining weight must always cover the entire aim pose.
    const fireWeight=current ? .65*(1-ads)*Math.max(0,1-age/duration) : 0;

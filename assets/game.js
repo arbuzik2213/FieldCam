@@ -164,7 +164,7 @@ function equip(index){
  if(rounds)rig.play("Draw",.72);
  if(!rounds)refill();
 }
-selector.onchange=()=>{equip(selector.selectedIndex);selector.blur()};
+selector.onchange=()=>{unlockAudio();equip(selector.selectedIndex);selector.blur()};
 function refill(){
  if(reload||rounds===capacity[slot])return;
  reload=reloadLength=rounds?2.2:2.85;
@@ -232,7 +232,7 @@ function frame(now){
  if((trigger!==null||keys.Space)&&cool<=0&&!reload&&rounds>0)shoot();
 
  burst.intensity=cool>.05&&recoil>.025?2.2:0;
- $('clips').disabled=reload>0;
+
  $('reload').textContent=reload?Math.ceil(reload*10)/10:'↻';
  rig?.update(dt,pace,ads,sway,bob,lag,up,recoil,cool);
  $('dot').textContent=hit>0?'×':ads>.8?'':'·';
