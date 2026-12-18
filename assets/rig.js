@@ -54,53 +54,47 @@ function loadRig(name,encoded){
 function setupRig(){
  const arms=rigs.Hands;let ak=rigs.AKM;
  if(!arms||!ak)return;
- gun.visible=false;
+
  const pivot=new T.Group();cam.add(pivot);pivot.add(arms.root);
  arms.root.position.set(0,-1.624,-.13);
  const mount=arms.root.getObjectByName('ik_hand_gun');
  mount.add(ak.root);ak.root.position.set(0,-.022,.10);
- const muzzle=new T.Mesh(flash.geometry,flash.material);
+ const muzzle=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial({color:0xffc063}));
  ak.root.add(muzzle);muzzle.position.set(0,.06,-.59);muzzle.scale.set(.065,.065,.1);
  const {actions:A}=arms;
  let current='',age=0,duration=0;
- const menu=document.getElementById('clips'),dummy=rigs.Mannequin;
- dummy.root.rotation.y=-Math.PI/2;
- dummy.root.position.set(-.12,-1.44,-.18);
- dummy.root.visible=false;
- cam.add(dummy.root);
- for(const key of [...Object.keys(A),...Object.keys(dummy.actions)]){
-  menu.add(new Option(key.split('_').join(' '),key));
+ const menu=document.getElementById('clips');
+ const labels={Idle_Loop01:'Покой',Aim_Idle_Loop:'Прицел',Walk_Loop:'Шаг',Fire:'Выстрел',Inspect:'Осмотр',Draw:'Достать',Equip:'Экипировать',Holster:'Убрать',DropGun:'Бросить',MagCheck_Empty:'Проверить пустой',MagCheck_Full:'Проверить полный',Jump_Start:'Прыжок',Jump_Loop:'В воздухе',Jump_End:'Приземление'};
+ for(const key of Object.keys(A)){
+  const text=labels[key]||key.replace('ReloadEmpty','Пустой').replace('ReloadPartial','Неполный').replace('Calm','Обычная ').replace('Stressed','Быстрая ').split('_').join(' ');
+  menu.add(new Option(text,key));
  }
  menu.onchange=()=>{
-  if(reload||slot===2){menu.value='';return}
-  const name=menu.value;
-  trigger=null;keys.Space=0;
-  if(!name){idle();return}
-  if(dummy.actions[name]){
-   idle();menu.value=name;
-   pivot.visible=false;dummy.root.visible=true;
-   current=name;age=0;duration=dummy.actions[name].getClip().duration;
-   dummy.actions[name].reset().play();
-  }else play(name);
+  const key=menu.value;menu.blur();trigger=null;keys.Space=0;
+  if(reload){menu.value='';return}
+  if(!key){idle();return}
+  play(key);
  };
  function resetDisplay(){
-  dummy.mixer.stopAllAction();dummy.root.visible=false;pivot.visible=true;
-  menu.value='';
+  cancelHandling();menu.value='';
  }
  function play(key,seconds){
   resetDisplay();
   if(!seconds)menu.value=key;
   if(!A[key])return;
-  current=key;age=0;duration=seconds||A[key].getClip().duration;
+  current=key;age=0;duration=seconds||Math.min(5,A[key].getClip().duration);
+  if(!seconds&&key==='Fire')sound();
+  if(samples[key.toLowerCase()])sample(key.toLowerCase(),.85,duration);
+  const speedTime=seconds||A[key].getClip().duration;
   for(const rig of [arms,ak]){
-   if(key==='Fire' && rig===arms){
+   if(key==='Fire' && seconds && rig===arms){
     for(const action of Object.values(A))if(![A.Idle_Loop01,A.Walk_Loop,A.Aim_Idle_Loop].includes(action))action.stop();
     A.Fire.reset().setDuration(duration).play();
     continue;
    }
    rig.mixer.stopAllAction();
    const action=rig.actions[key];
-   if(action)action.reset().setDuration(duration).play();
+   if(action)action.reset().setEffectiveWeight(1).setDuration(speedTime).play();
   }
 
  }
@@ -111,11 +105,11 @@ function setupRig(){
  }
  idle();
  function update(dt,pace,ads,sway,bob,lag,up,recoil,cool){
-  if(slot===2)return;
+
   age+=dt;
-  if(current&&age>=duration)idle();
-  if(dummy.root.visible){dummy.mixer.update(dt);return}
-  if(!current||current==='Fire'){
+  if(current&&age>=duration&&!reload)idle();
+
+  if(!current||(current==='Fire'&&!menu.value)){
    const walk=Math.min(1,pace*1.4);
    // The remaining weight must always cover the entire aim pose.
    const fireWeight=current ? .65*(1-ads)*Math.max(0,1-age/duration) : 0;
@@ -133,11 +127,13 @@ function setupRig(){
  }
  function equip(index){
   idle();mount.remove(ak.root);
-  gun.visible=index===2;menu.disabled=gun.visible;pivot.visible=!gun.visible;
-  if(gun.visible)return;
-  ak=index===1?rigs.AKM_alt:rigs.AKM;
+
+
+  ak=rigs[models[index]];
   mount.add(ak.root);ak.root.position.set(0,-.022,.10);
-  ak.root.add(muzzle);muzzle.visible=false;idle();
+  ak.root.add(muzzle);muzzle.position.z=[-.59,-.59,-.49,-.59,-.41,-.78,-.6][index];
+  ak.root.traverse(o=>{if(o.isMesh)o.receiveShadow=true});
+  muzzle.visible=false;idle();
  }
  return {update,play,equip,idle,arms,get ak(){return ak}};
 }
