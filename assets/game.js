@@ -116,14 +116,6 @@ const floor=paint(1536,2048,c=>{
  c.shadowBlur=0;c.shadowColor='transparent';weather(c,85000)
 });
 box(null,floor,0,-.05,0,24,.1,32);
-for(const [x,z] of [[0,-10],[3,4],[-2,1],[8,-4],[-8,-3],[2,13],[-10,8]]){
- box(null,steel,x,.55,z,.09,1.1,.09);
- box(null,steel,x,.04,z,1,.08,.6);
- const g=new T.Group();scene.add(g);g.position.set(x,1.48,z);
- box(g,0xe4d4ac,0,0,0,.88,1.15,.1);box(g,0x262c2c,0,.72,0,.46,.36,.1);
- box(g,rust,0,.06,0,.55,.63,.12);box(g,0x252525,0,.06,0,.27,.34,.14);
- targets.push(g)
-}
 for(const [m,list] of batches){
  const mesh=new T.InstancedMesh(cube,m,list.length);
  mesh.receiveShadow=true;mesh.castShadow=m!==floor&&m!==white&&m!==ceiling;
@@ -133,6 +125,7 @@ for(const target of targets)target.traverse(o=>{if(o.isMesh)o.receiveShadow=o.ca
 const models=['AKM','AKM_alt','Tactical','AKMS','Compact','RPK','RPKM'];
 const capacity=[30,30,30,30,30,75,75];
 const rig=setupRig();
+const actorAtlas=new T.TextureLoader().load(actorImage);actorAtlas.flipY=false;actorAtlas.colorSpace=T.SRGBColorSpace;createTeam();
 cam.traverse(o=>{if(o.isMesh)o.receiveShadow=true});
 const keys={},pad=$('pad'),aim=$('aim'),fire=$('fire');
 let yaw=0,pitch=0,heading=0,elevation=0,roll=0,kick=0,recoil=0,vx=0,vz=0,
@@ -200,9 +193,9 @@ function shoot(){
  rig.play('Fire',.24);
  cool=[.097,.106,.088,.095,.082,.102,.094][slot];rounds--;sound();kick+=.029;recoil=.068;yaw+=(Math.random()-.5)*.016;
  scene.updateMatrixWorld();ray.setFromCamera({x:0,y:0},cam);
- const obj=ray.intersectObjects(scene.children.filter(o=>o!==cam&&o.visible),true)[0]?.object;
- if(obj&&targets.includes(obj.parent)){
-  sun.shadow.needsUpdate=true;obj.parent.visible=false;obj.parent.userData.timer=2.8;hit=.16;
+ const obj=ray.intersectObjects(scene.children.filter(o=>o!==cam&&o.visible&&!o.userData.timer),true)[0]?.object;
+ if(obj&&targets.includes(obj)&&!obj.userData.timer){
+  sun.shadow.needsUpdate=true;obj.userData.timer=4;hit=.16;
   stats.hits++;
   $('score').textContent=String(++points).padStart(2,'0')
  }
@@ -235,7 +228,7 @@ function frame(now){
  cam.fov=78-28*ads;cam.updateProjectionMatrix();
  cool-=dt;hit-=dt;
  if(reload>0){reload=Math.max(0,reload-dt);if(!reload){rounds=capacity[slot];rig.idle()}}
- for(const g of targets)if(!g.visible&&(g.userData.timer-=dt)<=0){g.visible=true;sun.shadow.needsUpdate=true;}
+ updateTeam(dt);
  if((trigger!==null||keys.Space)&&cool<=0&&!reload&&rounds>0)shoot();
 
  burst.intensity=cool>.05&&recoil>.025?2.2:0;

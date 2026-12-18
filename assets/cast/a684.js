@@ -1,0 +1,1 @@
+FCclip(684,[[4,7,[1,2,4,5,6],10000,0]],"AAByAMQBAACqAMnxAADv/rEEwwA6/3r2wwBbAiz5");

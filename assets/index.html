@@ -26,7 +26,7 @@ select:disabled{opacity:.55}
 <section id="lobby" aria-label="Главное меню">
  <div class="strip"><span><i></i> FC–01 &nbsp; / &nbsp; <span id="mode">ОЖИДАНИЕ</span></span><div class="tabs" aria-label="Разделы">
   <button data-panel="home">Главная</button><button data-panel="armory">Снаряжение</button>
-  <button data-panel="career">Статистика</button><button data-panel="options">Настройки</button>
+  <button data-panel="people">Бойцы</button><button data-panel="career">Статистика</button><button data-panel="options">Настройки</button>
  </div><span>ОФЛАЙН <span class="meter"></span></span></div>
  <div id="turntable" aria-label="Модель оружия. Проведите пальцем, чтобы повернуть"></div>
  <div class="left" id="home">
@@ -39,9 +39,10 @@ select:disabled{opacity:.55}
   </div>
  </div>
  <div id="armory" class="sheet" hidden><button class="back">← ГЛАВНАЯ</button><h2>АРСЕНАЛ</h2><div id="catalog" class="scroll"></div></div>
+ <div id="people" class="sheet" hidden><button class="back">← ГЛАВНАЯ</button><h2>БОЙЦЫ</h2><label>Модель<select id="castSelect"></select></label><label>Движение<select id="moveSelect"></select></label><div id="castInfo"></div><div class="arrows"><button id="castPrev" class="navkey">‹</button><button id="castNext" class="navkey">›</button></div></div>
  <div id="career" class="sheet" hidden>
   <button class="back">← ГЛАВНАЯ</button><h2>СТАТИСТИКА</h2>
-  <div id="stats"><p>Сбито мишеней <strong id="lifetimeHits">0</strong></p><p>Выстрелов <strong id="lifetimeShots">0</strong></p><p>Точность <strong id="accuracy">—</strong></p><p>За этот сеанс <strong id="sessionHits">0</strong></p></div>
+  <div id="stats"><p>Попаданий <strong id="lifetimeHits">0</strong></p><p>Выстрелов <strong id="lifetimeShots">0</strong></p><p>Точность <strong id="accuracy">—</strong></p><p>За этот сеанс <strong id="sessionHits">0</strong></p></div>
  </div>
  <div id="options" class="sheet" hidden><button class="back">← ГЛАВНАЯ</button><h2>НАСТРОЙКИ</h2><div class="scroll">
   <label><span>Звук</span><input id="volume" type="range" min="0" max="100"><output id="volumeOut"></output></label>
@@ -53,13 +54,13 @@ select:disabled{opacity:.55}
  <div class="chooser"><button id="prev" aria-label="Предыдущее оружие" class="navkey">‹</button>
   <button id="weaponLabel"><span id="weaponName"></span><span id="weaponCount"></span></button>
   <button id="next" aria-label="Следующее оружие" class="navkey">›</button></div>
- <div class="base"><span><i class="slash"></i> FC 0.6 <span id="crumb">/ &nbsp; ГЛАВНАЯ</span></span><button id="launch" hidden>На полигон →</button><span id="session">СЕАНС &nbsp; 00:00:00</span></div>
+ <div class="base"><span><i class="slash"></i> FC 0.7 <span id="crumb">/ &nbsp; ГЛАВНАЯ</span></span><button id="launch" hidden>На полигон →</button><span id="session">СЕАНС &nbsp; 00:00:00</span></div>
 </section>
 <div id="hud" hidden><button id="pause" aria-label="Пауза">❚❚</button>
 <nav><select id="weapon" aria-label="Оружие"><option>АКМ</option><option>АКМ · 02</option><option>АК Тактика</option><option>АКМС</option><option>АК Компакт</option><option>РПК</option><option>РПКМ</option></select>
 </nav><header><b>●</b> REC &nbsp; FC–01<small id="time"></small></header>
-<aside>МИШЕНИ <span id="score">00</span><small>СЕКТОР / 07</small></aside>
+<aside>ПОПАДАНИЯ <span id="score">00</span><small>СЕКТОР / 07</small></aside>
 <div id="pad"><div id="knob"></div></div>
 <button id="fire">◉</button><button id="aim">⌖</button><button id="reload">↻</button>
 <div id="dot">·</div><footer id="ammo">30 / ∞</footer>
-</div><script src="three.min.js"></script><script src="rig.js"></script><script src="loadout.js"></script><script src="audio.js"></script><script src="game.js"></script><script src="menu.js"></script></html>
+</div><script src="three.min.js"></script><script src="rig.js"></script><script src="loadout.js"></script><script src="audio.js"></script><script src="actors.js"></script><script src="actors-data.js"></script><script src="game.js"></script><script src="menu.js"></script></html>

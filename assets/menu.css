@@ -71,3 +71,5 @@ h1,h2,p{margin:0}
 @media(max-width:645px),(orientation:portrait){.strip>span:first-child,.strip>span:last-child{display:none!important}.tabs{width:100%;justify-content:space-between}#lobby .tabs button{font-size:clamp(8px,2.28vw,11px);letter-spacing:0}#lobby .base{font-size:8px}#lobby #launch{padding:0 .9em}}
 @media(orientation:portrait){#lobby .strip{top:0;height:8vh}#lobby .base{height:7vh;bottom:1.4vh}#lobby .sheet{bottom:10%}#stats p{min-height:6vh}}
 @media(prefers-reduced-motion:reduce){#lobby *{animation:none!important}}
+#people select{width:100%;display:block;padding:1.6vmin;margin-top:1vmin}#people .arrows{display:flex;gap:1em}#people #castInfo{color:#ff895e;font:1em monospace}
+@media(max-width:830px){.strip>span:first-child,.strip>span:last-child{display:none!important}.tabs{width:100%;justify-content:space-between}#lobby .tabs button{font-size:clamp(8px,1.9vw,11px);letter-spacing:0}}

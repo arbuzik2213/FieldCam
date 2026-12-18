@@ -106,6 +106,7 @@ function drawLobby(now){
  const width=portrait?1.65*aspect:Math.min(1.025*aspect,2.18);
  stand.scale.setScalar(width/model.userData.span);
  stand.rotation.set(.05+tilt,-Math.PI/2+.24+angle+Math.sin(now*.00057)*.06,.26,'ZXY');
+ galleryFrame(now,cx,cy,aspect);
  renderer.setRenderTarget(null);renderer.render(display,viewer);
 }
 function selectChoice(i){
@@ -118,8 +119,10 @@ function selectChoice(i){
  });
  remember(choice);
 }
+const openGallery=initGallery();
 function show(which){
  page=which;
+ document.querySelector(".chooser").hidden=page==="people";if(page==="people")openGallery();dirty=true;
  for(const tab of tabs){
   const id=tab.dataset.panel;
   $(id).hidden=id!==which;
