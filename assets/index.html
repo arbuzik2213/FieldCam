@@ -17,10 +17,15 @@ button:active,.on{background:#ff653785}
 #dot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-shadow:0 0 3px black;font-size:19px}
 footer{position:absolute;bottom:6%;width:100%;text-align:center;pointer-events:none;text-shadow:1px 1px 3px black}
 @media(pointer:fine){button,#pad{opacity:.4}}
+nav{position:absolute;top:4%;left:28%;width:44%;display:flex;gap:5px;z-index:2}
+select{width:50%;border:1px solid #fff6;border-radius:6px;padding:7px 3px;color:white;background:#12191bce;font:bold 12px monospace}
+select:disabled{opacity:.55}
+@media(max-width:590px){header,aside{font-size:10px;letter-spacing:0}select{font-size:10px}}
 </style>
-<header><b>●</b> REC &nbsp; FC–01<small id="time"></small></header>
+<nav><select id="weapon" aria-label="Оружие"><option>АКМ</option><option>АКМ · 02</option><option>Карабин</option></select>
+<select id="clips" aria-label="Анимации"><option value="">Анимации</option></select></nav><header><b>●</b> REC &nbsp; FC–01<small id="time"></small></header>
 <aside>МИШЕНИ <span id="score">00</span><small>СЕКТОР / 07</small></aside>
 <div id="pad"><div id="knob"></div></div>
 <button id="fire">◉</button><button id="aim">⌖</button><button id="reload">↻</button>
 <div id="dot">·</div><footer id="ammo">30 / ∞</footer>
-<script src="three.min.js"></script><script src="game.js"></script></html>
+<script src="three.min.js"></script><script src="rig.js"></script><script src="loadout.js"></script><script src="game.js"></script></html>

@@ -6,9 +6,19 @@ scene.add(cam);
 cam.rotation.order='YXZ';
 scene.background=new T.Color(0xf6fbff);
 scene.fog=new T.FogExp2(0xc0ced4,.033);
-scene.add(new T.HemisphereLight(0xe8f4ff,0x998570,1.55));
-const sun=new T.DirectionalLight(0xffeed0,2.1);
-sun.position.set(-6,10,4);scene.add(sun);
+scene.add(new T.HemisphereLight(0xd3e6ff,0xb59074,1.02));
+const sun=new T.DirectionalLight(0xffe1b6,3.15);
+sun.position.set(-25,31,16);scene.add(sun);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=T.PCFSoftShadowMap;
+sun.castShadow=true;
+sun.shadow.mapSize.set(1536,1536);
+Object.assign(sun.shadow.camera,{left:-21,right:21,top:21,bottom:-21,near:4,far:75});
+sun.shadow.camera.updateProjectionMatrix();
+sun.shadow.normalBias=.027;sun.shadow.bias=-.00018;
+sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true;
+const ceiling=new T.MeshLambertMaterial({color:0x34434a});
+const burst=new T.PointLight(0xffaa59,0,4);cam.add(burst);burst.position.set(.14,-.09,-.85);
 
 // One optical pass for barrel distortion, peripheral falloff and sensor noise.
 const rt=new T.WebGLRenderTarget(1,1), screen=new T.Scene(), ortho=new T.OrthographicCamera(-1,1,1,-1,0,2);
@@ -77,7 +87,7 @@ for(let side of [-1,1]){
   box(null,white,side*11.7,4,z+1.9,.09,2.4,3.55);
   box(null,steel,side*11.6,4,z+1.9,.12,.07,3.6);
   box(null,white,side*4,5.78,z,3,.08,.28);
-  box(null,steel,side*7,6.35,z,10,.18,4);
+  box(null,ceiling,side*7,6.35,z,10,.18,4);
  }
 }
 const sign=paint(512,256,c=>{
@@ -97,12 +107,12 @@ const floor=paint(1536,2048,c=>{
  c.strokeStyle='#626361';c.lineWidth=3;
  for(let i=0;i<1536;i+=192)for(let j=0;j<2048;j+=256)c.strokeRect(i,j,192,256);
  c.fillStyle='#e2ac50';for(let x of [600,928])c.fillRect(x,0,8,2048);
- for(let j=0;j<2048;j+=256){c.fillStyle='#19202b42';c.fillRect(0,j,1536,30)}
+
  for(const [x,z,w,d] of walls){
-  c.shadowColor='#121618';c.shadowBlur=32;c.fillStyle='#13172188';
+  c.shadowColor='#121618';c.shadowBlur=20;c.fillStyle='#13172144';
   c.fillRect((x+12-w)*64,(z+16-d)*64,w*128,d*128)
  }
- c.shadowBlur=0;weather(c,320000)
+ c.shadowBlur=0;c.shadowColor='transparent';weather(c,85000)
 });
 box(null,floor,0,-.05,0,24,.1,32);
 for(const [x,z] of [[0,-10],[3,4],[-2,1],[8,-4],[-8,-3],[2,13],[-10,8]]){
@@ -115,8 +125,10 @@ for(const [x,z] of [[0,-10],[3,4],[-2,1],[8,-4],[-8,-3],[2,13],[-10,8]]){
 }
 for(const [m,list] of batches){
  const mesh=new T.InstancedMesh(cube,m,list.length);
+ mesh.receiveShadow=true;mesh.castShadow=m!==floor&&m!==white&&m!==ceiling;
  list.forEach((a,i)=>mesh.setMatrixAt(i,a));scene.add(mesh)
 }
+for(const target of targets)target.traverse(o=>{if(o.isMesh)o.receiveShadow=o.castShadow=true});
 // Carbine in camera space. Sight axis passes through local y = .122.
 const gun=new T.Group();cam.add(gun);
 const black=0x181b20, metal=0x393d40;
@@ -139,6 +151,8 @@ part(0x282825,-.052,-.032,-.578,.103,.114,.114);
 part(0x46493e,.083,-.16,-.165,.125,.16,.32,-.53);
 const flash=part(new T.MeshBasicMaterial({color:0xffc063}),0,.02,-.94,.083,.085,.13);
 flash.visible=false;
+const rig=setupRig();
+cam.traverse(o=>{if(o.isMesh)o.receiveShadow=true});
 const keys={},pad=$('pad'),aim=$('aim'),fire=$('fire');
 let yaw=0,pitch=0,heading=0,elevation=0,roll=0,kick=0,recoil=0,vx=0,vz=0,
  x=0,z=9,step=0,ads=0,zoom=false,mx=0,my=0,stick=null,look=null,trigger=null,
@@ -159,8 +173,24 @@ function move(e){
   turn(e.clientX-px,e.clientY-py);px=e.clientX;py=e.clientY
  }
 }
-function refill(){if(!reload&&rounds<30)reload=1.42}
+const selector=$('weapon'),magazines=[30,30,30];
+let slot=0,reloadLength=0;
+function equip(index){
+ if(index===slot)return;
+ magazines[slot]=rounds;
+ slot=index;selector.selectedIndex=index;rounds=magazines[index];
+ reload=reloadLength=0;cool=.18;trigger=null;keys.Space=0;recoil=kick=0;
+ rig.equip(index);
+ if(!rounds)refill();
+}
+selector.onchange=()=>equip(selector.selectedIndex);
+function refill(){
+ if(reload||rounds===30)return;
+ reload=reloadLength=slot===2?1.42:rounds?2.2:2.85;
+ if(slot!==2)rig.play(rounds?'ReloadPartial_Calm01':'ReloadEmpty_Calm01',reloadLength);
+}
 onpointerdown=e=>{
+ if(e.target.closest("select"))return;
  if(!ac&&window.AudioContext)ac=new AudioContext();
  if(ac&&ac.state==='suspended')ac.resume();
  e.target.setPointerCapture(e.pointerId);
@@ -177,7 +207,7 @@ onpointercancel=onpointerup=e=>{
  if(trigger===e.pointerId)trigger=null
 };
 oncontextmenu=()=>false;
-onkeydown=e=>{keys[e.code]=1;if(e.code==='KeyR')refill();if(e.code==='KeyQ'&&!e.repeat)aim.dispatchEvent(new Event('toggleScope'))};
+onkeydown=e=>{if(/^Digit[123]$/.test(e.code))equip(Number(e.key)-1);keys[e.code]=1;if(e.code==='KeyR')refill();if(e.code==='KeyQ'&&!e.repeat)aim.dispatchEvent(new Event('toggleScope'))};
 aim.addEventListener('toggleScope',()=>{zoom=!zoom;aim.classList.toggle('on',zoom)});
 onkeyup=e=>keys[e.code]=0;
 onblur=()=>{stick=look=trigger=null;mx=my=0;for(let k in keys)keys[k]=0;$('knob').style.transform=''};
@@ -191,11 +221,12 @@ function sound(){
 }
 const ray=new T.Raycaster();
 function shoot(){
- cool=.097;rounds--;sound();kick+=.029;recoil=.068;yaw+=(Math.random()-.5)*.016;
+ if(slot!==2)rig.play('Fire',.24);
+ cool=[.097,.106,.079][slot];rounds--;sound();kick+=.029;recoil=.068;yaw+=(Math.random()-.5)*.016;
  scene.updateMatrixWorld();ray.setFromCamera({x:0,y:0},cam);
  const obj=ray.intersectObjects(scene.children.filter(o=>o!==cam&&o.visible),true)[0]?.object;
  if(obj&&targets.includes(obj.parent)){
-  obj.parent.visible=false;obj.parent.userData.timer=2.8;hit=.16;
+  sun.shadow.needsUpdate=true;obj.parent.visible=false;obj.parent.userData.timer=2.8;hit=.16;
   $('score').textContent=String(++points).padStart(2,'0')
  }
  if(!rounds)refill()
@@ -205,7 +236,7 @@ let last=performance.now(),elapsed=0;
 function frame(now){
  requestAnimationFrame(frame);
  const dt=Math.min(.05,(now-last)/1000);last=now;elapsed+=dt;
- ads=ease(ads,+zoom,14,dt);
+ ads=ease(ads,reload?0:+zoom,14,dt);
  let a=mx+(keys.KeyD||0)-(keys.KeyA||0),b=my+(keys.KeyS||0)-(keys.KeyW||0);
  let speed=(4.6-2.8*ads)/Math.max(1,Math.hypot(a,b)),sn=Math.sin(yaw),cs=Math.cos(yaw);
  vx=ease(vx,(a*cs+b*sn)*speed,10,dt);vz=ease(vz,(b*cs-a*sn)*speed,10,dt);
@@ -221,14 +252,17 @@ function frame(now){
  cam.position.set(x+.046*sway*cs,1.49-.043*bob+.005*Math.sin(elapsed*3),z-.046*sway*sn);
  cam.rotation.set(elevation+kick-.014*bob,heading+.012*sway,roll,'YXZ');
  cam.fov=78-28*ads;cam.updateProjectionMatrix();
- const hip=1-ads,down=Math.sin(Math.PI*reload/1.42);
+ const hip=1-ads,down=reload?Math.sin(Math.PI*reload/reloadLength):0;
  gun.position.set(hip*(.135-.10*lag+.021*sway),-.122-hip*(.088+.056*pace+.014*bob+.08*up)-down*.16,recoil-.033);
  gun.rotation.set(hip*(up*.5-.115*pace)+recoil*1.5-down*.72,hip*(.08+lag*.54),hip*(-.14-.11*sway)+down*.75);
  cool-=dt;hit-=dt;
- if(reload>0){reload=Math.max(0,reload-dt);if(!reload)rounds=30}
- for(const g of targets)if(!g.visible&&(g.userData.timer-=dt)<=0)g.visible=true;
- if((trigger!==null||keys.Space)&&cool<=0&&!reload)shoot();
- flash.visible=cool>.063;
+ if(reload>0){reload=Math.max(0,reload-dt);if(!reload){rounds=30;if(slot!==2)rig.idle()}}
+ for(const g of targets)if(!g.visible&&(g.userData.timer-=dt)<=0){g.visible=true;sun.shadow.needsUpdate=true;}
+ if((trigger!==null||keys.Space)&&cool<=0&&!reload&&rounds>0)shoot();
+ flash.visible=cool>.05&&recoil>.025;
+ burst.intensity=flash.visible?2.2:0;
+ $('reload').textContent=reload?Math.ceil(reload*10)/10:'↻';
+ rig?.update(dt,pace,ads,sway,bob,lag,up,recoil,cool);
  $('dot').textContent=hit>0?'×':ads>.8?'':'·';
  $('ammo').textContent=reload?'СМЕНА МАГАЗИНА':rounds+' / ∞';
  $('time').textContent=new Date(elapsed*1000).toISOString().slice(11,19);
