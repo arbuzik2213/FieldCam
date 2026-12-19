@@ -57,8 +57,8 @@ function setupRig(){
 
  const pivot=new T.Group();cam.add(pivot);pivot.add(arms.root);
  arms.root.position.set(0,-1.624,-.13);
- const mount=arms.root.getObjectByName('ik_hand_gun');
- mount.add(ak.root);ak.root.position.set(0,-.022,.10);
+ const mount=handSocket(arms.root);
+ mount.add(ak.root);fitRifle(ak.root);
  const muzzle=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial({color:0xffc063}));
  ak.root.add(muzzle);muzzle.position.set(0,.06,-.59);muzzle.scale.set(.065,.065,.1);
  const {actions:A}=arms;
@@ -104,16 +104,17 @@ function setupRig(){
   }
   arms.mixer.update(dt);ak.mixer.update(dt);
   const hip=1-ads;
+  arms.root.position.y=-1.624-.022*ads;
   pivot.position.set(hip*(.025-.05*lag+.008*sway),-.015*hip-.008*bob,recoil*.48);
   pivot.rotation.set(hip*(.22*up-.045*pace)+recoil*.63,hip*(.04+.45*lag),hip*(-.08-.04*sway),'YXZ');
-  muzzle.visible=cool>.063;
+  muzzle.visible=current==='Fire'&&cool>.063;
  }
  function equip(index){
   idle();mount.remove(ak.root);
 
 
   ak=rigs[models[index]];
-  mount.add(ak.root);ak.root.position.set(0,-.022,.10);
+  mount.add(ak.root);fitRifle(ak.root);
   ak.root.add(muzzle);muzzle.position.z=[-.59,-.59,-.49,-.59,-.41,-.78,-.6][index];
   ak.root.traverse(o=>{if(o.isMesh)o.receiveShadow=true});
   muzzle.visible=false;idle();

@@ -10,6 +10,7 @@ function saveStats(){
 }
 function report(){
  $('lifetimeHits').textContent=stats.hits;
+ $('throwHits').textContent=stats.throwHits||0;
  $('lifetimeShots').textContent=stats.shots;
  $('sessionHits').textContent=points;
  $('accuracy').textContent=stats.shots?(100*stats.hits/stats.shots).toFixed(1)+'%':'—';
@@ -63,11 +64,16 @@ const backdrop=new T.ShaderMaterial({
   float r=length(p*vec2(.91,1.32));
   float light=exp(-2.17*r*r);
   float beam=smoothstep(-.22,.7,p.y-p.x*.35);
-  vec3 c=mix(vec3(.035,.047,.056),vec3(.27,.319,.326),light*(dust+.42)+beam*.32);
-  c+=vec3(.39,.25,.12)*pow(light,3.)*(dust+.15);
+  vec3 c=mix(vec3(.016,.028,.04),vec3(.22,.31,.345),light*(dust+.52)+beam*.28);
+  float stripes=abs(fract((p.x-.33*p.y)*3.7)-.5);
+  float bands=smoothstep(.03,.19,stripes)*smoothstep(-.43,.46,p.y);
+  c+=vec3(.17,.205,.23)*bands*(dust+.38)*light;
+  c*=.63+.37*smoothstep(-.65,-.06,p.y);
+  c+=vec3(.29,.18,.076)*pow(light,3.)*(dust+.15);
+  c+=vec3(.36,.13,.036)*smoothstep(.08,.58,p.x)*light*(1.-smoothstep(.0,.4,abs(p.y+.10)));
   c*=1.-.65*exp(-dot((p-vec2(.01,-.25))*vec2(2.3,15.),(p-vec2(.01,-.25))*vec2(2.3,15.)));
   vec2 g=abs(fract(p*10.+.5)-.5);
-  c+=.032*light*(1.-smoothstep(.002,.015,min(g.x,g.y)));
+  c+=.014*light*(1.-smoothstep(.002,.015,min(g.x,g.y)));
   c+=.11*light*(1.-smoothstep(.006,.016,min(g.x,g.y)))*(1.-step(.074,max(g.x,g.y)));
   c+=.048*(hash(gl_FragCoord.xy)-.5);
   gl_FragColor=vec4(c,1.);
@@ -78,7 +84,27 @@ display.add(backdropMesh,new T.HemisphereLight(0xddecff,0xe9b286,1.25));
 for(const [color,intensity,x,y,z] of [[0xffedcf,2.8,3,6,4],[0xb9dcff,5,1,3,-4],[0xff7c37,1.55,-4,-1,1]]){
  const l=new T.DirectionalLight(color,intensity);l.position.set(x,y,z);display.add(l)
 }
-const stand=new T.Group();display.add(stand);
+const stand=new T.Group(),operator=makeBody(targets[0].userData.castId);
+operator.frustumCulled=false;display.add(stand,operator);
+function presentOperator(now,cx,cy,aspect){
+ operator.visible=page!=='people'&&page!=='armory';
+ if(!operator.visible)return;
+ const portrait=aspect<1,clock=now*.001;
+ const yaw=Math.PI-.83+angle+Math.sin(clock*.48)*.032;
+ operator.rotation.set(tilt-.05,yaw,0,'YXZ');
+ const scale=portrait?Math.min(aspect*.98,.56):Math.min(aspect*.72,1.24);
+ operator.scale.setScalar(scale);
+ operator.position.set((cx*2-1)*aspect+.16*scale,cy*2-1-1.355*scale,0);
+ readyPose(operator,clock);
+ // Rotate both clavicles in the same space, keeping the two-hand grip intact.
+ const left=operator.getObjectByName('clavicle_l'),right=operator.getObjectByName('clavicle_r');
+ const toBody=new T.Quaternion();
+ for(let p=left.parent;p!==operator;p=p.parent)toBody.premultiply(p.quaternion);
+ const axis=new T.Vector3(1,0,0).applyQuaternion(toBody.invert());
+ const lower=new T.Quaternion().setFromAxisAngle(axis,-.42+Math.sin(clock*1.4)*.009);
+ left.quaternion.premultiply(lower);right.quaternion.premultiply(lower);
+}
+
 const previews=models.map(key=>{
  const group=new T.Group(),source=rigs[key].root;
  source.updateWorldMatrix(true,true);
@@ -98,20 +124,22 @@ function drawLobby(now){
  if(!dirty&&now-drawTime<66)return;
  drawTime=now;dirty=false;
  const w=innerWidth,h=innerHeight,portrait=h>w,aspect=w/h;
- const cx=portrait ? .5 : .695,cy=portrait ? .744 : .542;
+ const cx=portrait ? .5 : .689,cy=portrait ? (page==='people' ? .72 : .755) : (page==='people' ? .51 : .545);
  backdrop.uniforms.size.value.set(w,h);backdrop.uniforms.center.value.set(cx,cy);
  viewer.left=-aspect;viewer.right=aspect;viewer.updateProjectionMatrix();
  stand.position.set((2*cx-1)*aspect,cy*2-1,0);
  const model=previews[choice];
- const width=portrait?1.65*aspect:Math.min(1.025*aspect,2.18);
+ const width=portrait?1.65*aspect:Math.min(.9*aspect,2.03);
  stand.scale.setScalar(width/model.userData.span);
  stand.rotation.set(.05+tilt,-Math.PI/2+.24+angle+Math.sin(now*.00057)*.06,.26,'ZXY');
+ presentOperator(now,cx,cy,aspect);
  galleryFrame(now,cx,cy,aspect);
  renderer.setRenderTarget(null);renderer.render(display,viewer);
 }
 function selectChoice(i){
  choice=(i+models.length)%models.length;angle=tilt=0;
  stand.clear();stand.add(previews[choice]);dirty=true;
+ if(operator.userData.held?.index!==choice)holdItem(operator,'rifle',choice);
  $('weaponName').textContent=selector.options[choice].text;
  $('weaponCount').innerHTML='<strong>0'+(choice+1)+' / 0'+models.length+'</strong> &nbsp; '+capacity[choice]+' ПАТР.';
  [...$('catalog').children].forEach((el,j)=>{
@@ -121,7 +149,8 @@ function selectChoice(i){
 }
 const openGallery=initGallery();
 function show(which){
- page=which;
+ if(page!==which)angle=tilt=0;
+ page=which;$('lobby').dataset.screen=which;
  document.querySelector(".chooser").hidden=page==="people";if(page==="people")openGallery();dirty=true;
  for(const tab of tabs){
   const id=tab.dataset.panel;
@@ -143,6 +172,7 @@ models.forEach((key,i)=>{
 selectChoice(choice);show('home');
 $('armoryBtn').onclick=$('weaponLabel').onclick=()=>show('armory');
 $('setupBtn').onclick=()=>show('options');
+$('peopleBtn').onclick=()=>show('people');
 document.querySelectorAll('.back').forEach(el=>el.onclick=()=>show('home'));
 $('prev').onclick=()=>selectChoice(choice-1);
 $('next').onclick=()=>selectChoice(choice+1);
@@ -178,7 +208,12 @@ window.fieldBack=()=>{
 addEventListener('keydown',e=>{
  if(e.repeat)return;
  if(e.key==='Escape'){window.fieldBack();return}
- if(!inMenu||e.target.tagName==='INPUT')return;
+ if(!inMenu||['INPUT','SELECT'].includes(e.target.tagName))return;
+ if(page==='people'){
+  if(e.key==='ArrowLeft')$('castPrev').click();
+  if(e.key==='ArrowRight')$('castNext').click();
+  return;
+ }
  if(e.key==='ArrowLeft')selectChoice(choice-1);
  if(e.key==='ArrowRight')selectChoice(choice+1);
  if(e.key==='Enter'&&e.target.tagName!=='BUTTON'&&page==='home')enter();

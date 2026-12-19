@@ -73,3 +73,60 @@ h1,h2,p{margin:0}
 @media(prefers-reduced-motion:reduce){#lobby *{animation:none!important}}
 #people select{width:100%;display:block;padding:1.6vmin;margin-top:1vmin}#people .arrows{display:flex;gap:1em}#people #castInfo{color:#ff895e;font:1em monospace}
 @media(max-width:830px){.strip>span:first-child,.strip>span:last-child{display:none!important}.tabs{width:100%;justify-content:space-between}#lobby .tabs button{font-size:clamp(8px,1.9vw,11px);letter-spacing:0}}
+/* FieldCam operator screen and equipment browser */
+#lobby{--signal:#ff7242;--edge:max(5.4vw,env(safe-area-inset-left));--glass:#10191ed9}
+#lobby:before{background:linear-gradient(90deg,#03090dce 0%,#030a0f70 34%,transparent 54%),linear-gradient(0deg,#020608ed 0%,#02060888 16%,transparent 34%,transparent 80%,#03090c99),radial-gradient(ellipse at 65% 43%,transparent 34%,#07111570 88%)}
+#lobby:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 3px,#0000000c 3px 4px)}
+#lobby .strip,#lobby .base{background:linear-gradient(90deg,transparent,#0b111660,transparent);z-index:2}
+#lobby .navkey,#lobby .primary,#lobby .tabs button,#lobby .actions button{transition:background .14s,border-color .14s,color .14s}
+#lobby .tabs button[aria-pressed=true]{background:linear-gradient(transparent 40%,#ff77401c)}
+#lobby .left{top:50%;width:36vw}
+#lobby h1{font-size:min(8.4vw,14.1vmin);letter-spacing:-.07em;transform:scaleX(.8)}
+.overline{display:flex;align-items:center;gap:1em;margin-bottom:1.7vmin;color:#dae2dd;font:600 clamp(8px,1.7vmin,16px) monospace;letter-spacing:.23em}
+.overline:before{content:"";display:block;width:2.8em;height:.95em;background:repeating-linear-gradient(115deg,var(--signal) 0 3px,transparent 3px 6px)}
+.channel:before{display:none}
+#lobby .actions{margin-top:5.2vmin;width:min(31vw,56vmin)}
+#lobby .actions button{height:9.2vmin;min-height:26px;padding:0 1.1em;letter-spacing:.105em}
+#lobby .actions button:not(.primary){background:#040b1142}
+#lobby .actions button:not(.primary):hover{background:#ccd6e51f}
+#lobby .chooser{left:52%;width:35%;bottom:15.4%;padding:1.1vmin;background:var(--glass);border:1px solid var(--line);border-left:2px solid var(--signal);box-shadow:0 6px 20px #0003}
+#lobby .chooser .navkey{border:none;background:#ffffff0e}
+#lobby .chooser .navkey:hover{background:#ffffff23}
+#weaponName{font-size:clamp(13px,2.8vmin,30px)}
+#lobby .sheet{top:14%;gap:1.28vmin;width:36vw;bottom:14%}
+#lobby .sheet .back{min-height:26px}
+#lobby #catalog button{min-height:30px}
+#lobby h2{letter-spacing:.015em}
+.finder{position:absolute;left:48%;right:10%;top:19%;bottom:31%;opacity:.65;pointer-events:none}
+.finder i{position:absolute;width:3vmin;height:3vmin;border:solid #f4fffb90;border-width:1px 0 0 1px}
+.finder i:nth-child(2){right:0;transform:rotate(90deg)}
+.finder i:nth-child(3){right:0;bottom:0;transform:rotate(180deg)}
+.finder i:nth-child(4){bottom:0;transform:rotate(270deg)}
+#lobby[data-screen=people] .finder{bottom:17%;top:15%}
+#lobby[data-screen=people] #turntable{bottom:14%}
+#lobby #people .scroll{padding:1vmin 1vmin 1vmin 0}
+#people .castRow{display:flex;gap:.65em;align-items:center;margin-bottom:1.6vmin}
+#people .castRow select{flex:1;min-width:0;margin:0}
+#people select{height:clamp(30px,8.2vmin,72px);font:600 clamp(10px,2.1vmin,19px) monospace;background:#142128df;border:1px solid #dae3df54;border-radius:0}
+#people #castInfo{margin:1.6vmin 0}
+#people .quick{display:grid;grid-template-columns:1fr 1fr;gap:1vmin}
+#people .quick button{justify-content:center;font-size:clamp(10px,2.04vmin,18px);min-height:max(7.1vmin,29px);background:#ffffff0a;border:1px solid #e6eee340}
+#people .quick button[aria-pressed=true]{color:#ff915d;border-color:var(--signal);background:#ff723c22}
+#people .quick button:disabled{opacity:.4}
+#people .quick button:hover{background:#ffffff16}
+@media(max-width:900px){#lobby .strip>span{display:none!important}#lobby .tabs{width:100%;justify-content:space-between}#lobby .chooser{width:40%;left:49%}}
+@media(max-width:650px),(max-height:380px){#lobby .sheet{width:40vw}#lobby #people .scroll{padding-top:0}#lobby .sheet .back{min-height:21px;padding:.2em 0}#lobby .sheet{gap:.8vmin}#lobby .chooser{width:45%;left:47%}#people .quick{gap:.8vmin}#people .quick button{letter-spacing:0;min-height:26px}}
+@media(orientation:portrait){
+ #lobby .left{width:89vw;top:67%}#lobby .overline{display:none}
+ #lobby h1{font-size:min(11.6vw,7.8vh)}#lobby .actions{margin-top:1.9vh;width:100%}
+ #lobby .actions button{height:6.5vh;min-height:28px}
+ #lobby .sheet{top:47%;bottom:10%;width:89vw}#lobby .chooser{width:78%;left:11%;top:37%;bottom:auto}
+ #lobby .finder,#lobby[data-screen=people] .finder{left:8%;right:8%;top:10%;bottom:65%}
+ #lobby[data-screen=people] #turntable{bottom:55%}
+ #lobby:before{background:linear-gradient(0deg,#020a0fea 30%,#020a0fbd 49%,transparent 67%,transparent 85%,#03090cc4)}
+}
+#grenade{right:calc(8% + 21vmin);bottom:29%;width:13vmin;height:13vmin}
+#grenade svg{width:68%;pointer-events:none}
+#grenade.on{border-color:#ff835a;opacity:1}
+#stats p{min-height:9vmin}
+@media(orientation:portrait){#stats p{min-height:5vh}#grenade{right:27%;bottom:25%}}

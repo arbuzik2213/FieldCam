@@ -23,26 +23,34 @@ select:disabled{opacity:.55}
 @media(max-width:590px){header,aside{font-size:10px;letter-spacing:0}select{font-size:10px}}
 </style>
 <link rel="stylesheet" href="menu.css">
-<section id="lobby" aria-label="Главное меню">
+<section id="lobby" data-screen="home" aria-label="Главное меню">
  <div class="strip"><span><i></i> FC–01 &nbsp; / &nbsp; <span id="mode">ОЖИДАНИЕ</span></span><div class="tabs" aria-label="Разделы">
   <button data-panel="home">Главная</button><button data-panel="armory">Снаряжение</button>
   <button data-panel="people">Бойцы</button><button data-panel="career">Статистика</button><button data-panel="options">Настройки</button>
  </div><span>ОФЛАЙН <span class="meter"></span></span></div>
- <div id="turntable" aria-label="Модель оружия. Проведите пальцем, чтобы повернуть"></div>
+ <div id="turntable" aria-label="Модель. Проведите пальцем, чтобы повернуть"></div>
+ <div class="finder" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
  <div class="left" id="home">
+  <div class="overline">УЧЕБНЫЙ ЦЕНТР</div>
   <h1>FIELD<em>CAM</em></h1>
-  <div class="channel">ПОЛИГОН &nbsp; / &nbsp; СЕКТОР 07</div>
+  <div class="channel">СЕКТОР 07 &nbsp; / &nbsp; ПОЛИГОН</div>
   <div class="actions">
    <button id="start" class="primary"><span id="startText">На полигон</span><svg viewBox="0 0 24 24"><path d="M2 12h19M13 4l8 8-8 8"/></svg></button>
    <button id="armoryBtn">Арсенал<svg viewBox="0 0 24 24"><path d="M2 8h20v12H2zM8 8V4h8v4M2 13h20M7 11v5m10-5v5"/></svg></button>
+   <button id="peopleBtn">Бойцы<svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M3 21v-3c0-6 18-6 18 0v3"/></svg></button>
    <button id="setupBtn">Настройки<svg viewBox="0 0 24 24"><path d="M2 6h5m4 0h11M2 12h12m4 0h4M2 18h6m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg></button>
   </div>
  </div>
- <div id="armory" class="sheet" hidden><button class="back">← ГЛАВНАЯ</button><h2>АРСЕНАЛ</h2><div id="catalog" class="scroll"></div></div>
- <div id="people" class="sheet" hidden><button class="back">← ГЛАВНАЯ</button><h2>БОЙЦЫ</h2><label>Модель<select id="castSelect"></select></label><label>Движение<select id="moveSelect"></select></label><div id="castInfo"></div><div class="arrows"><button id="castPrev" class="navkey">‹</button><button id="castNext" class="navkey">›</button></div></div>
+ <div id="armory" class="sheet" hidden><button class="back">← ГЛАВНАЯ</button><h2>СНАРЯЖЕНИЕ</h2><div id="catalog" class="scroll"></div></div>
+ <div id="people" class="sheet" hidden><button class="back">← ГЛАВНАЯ</button><h2>БОЙЦЫ</h2><div class="scroll">
+  <div class="castRow"><button id="castPrev" class="navkey" aria-label="Предыдущая модель">‹</button><select id="castSelect" aria-label="Модель"></select><button id="castNext" class="navkey" aria-label="Следующая модель">›</button></div><label>Движение<select id="moveSelect"></select></label><div id="castInfo"></div><div class="quick">
+  <button data-motion="A_FP_AK_Idle_Loop01">Автомат</button><button data-motion="A_FP_AK_ReloadEmpty_Calm01">Перезарядка</button>
+  <button data-motion="A_FP_G67_Idle_Loop01">Граната</button><button data-motion="A_FP_G67_Throw_Overhand">Бросок</button>
+  <button data-motion="A_FP_Flashbang_Pose">Вспышка</button><button data-motion="fall">Падение</button>
+  </div></div></div>
  <div id="career" class="sheet" hidden>
   <button class="back">← ГЛАВНАЯ</button><h2>СТАТИСТИКА</h2>
-  <div id="stats"><p>Попаданий <strong id="lifetimeHits">0</strong></p><p>Выстрелов <strong id="lifetimeShots">0</strong></p><p>Точность <strong id="accuracy">—</strong></p><p>За этот сеанс <strong id="sessionHits">0</strong></p></div>
+  <div id="stats"><p>Из автомата <strong id="lifetimeHits">0</strong></p><p>Выстрелов <strong id="lifetimeShots">0</strong></p><p>Точность <strong id="accuracy">—</strong></p><p>Гранатой <strong id="throwHits">0</strong></p><p>За этот сеанс <strong id="sessionHits">0</strong></p></div>
  </div>
  <div id="options" class="sheet" hidden><button class="back">← ГЛАВНАЯ</button><h2>НАСТРОЙКИ</h2><div class="scroll">
   <label><span>Звук</span><input id="volume" type="range" min="0" max="100"><output id="volumeOut"></output></label>
@@ -54,13 +62,13 @@ select:disabled{opacity:.55}
  <div class="chooser"><button id="prev" aria-label="Предыдущее оружие" class="navkey">‹</button>
   <button id="weaponLabel"><span id="weaponName"></span><span id="weaponCount"></span></button>
   <button id="next" aria-label="Следующее оружие" class="navkey">›</button></div>
- <div class="base"><span><i class="slash"></i> FC 0.7 <span id="crumb">/ &nbsp; ГЛАВНАЯ</span></span><button id="launch" hidden>На полигон →</button><span id="session">СЕАНС &nbsp; 00:00:00</span></div>
+ <div class="base"><span><i class="slash"></i> FC 0.8 <span id="crumb">/ &nbsp; ГЛАВНАЯ</span></span><button id="launch" hidden>На полигон →</button><span id="session">ЛОКАЛЬНАЯ ТРЕНИРОВКА</span></div>
 </section>
 <div id="hud" hidden><button id="pause" aria-label="Пауза">❚❚</button>
 <nav><select id="weapon" aria-label="Оружие"><option>АКМ</option><option>АКМ · 02</option><option>АК Тактика</option><option>АКМС</option><option>АК Компакт</option><option>РПК</option><option>РПКМ</option></select>
 </nav><header><b>●</b> REC &nbsp; FC–01<small id="time"></small></header>
 <aside>ПОПАДАНИЯ <span id="score">00</span><small>СЕКТОР / 07</small></aside>
 <div id="pad"><div id="knob"></div></div>
-<button id="fire">◉</button><button id="aim">⌖</button><button id="reload">↻</button>
+<button id="grenade" aria-label="Учебная граната"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><circle cx="15" cy="20" r="9"/><path d="M12 11V7h6v4M12 6h9l6 10M8 17h14M8 22h14M15 11v17"/><circle cx="9" cy="6" r="3"/></svg></button><button id="fire">◉</button><button id="aim">⌖</button><button id="reload">↻</button>
 <div id="dot">·</div><footer id="ammo">30 / ∞</footer>
-</div><script src="three.min.js"></script><script src="rig.js"></script><script src="loadout.js"></script><script src="audio.js"></script><script src="actors.js"></script><script src="actors-data.js"></script><script src="game.js"></script><script src="menu.js"></script></html>
+</div><script src="three.min.js"></script><script src="rig.js"></script><script src="loadout.js"></script><script src="audio.js"></script><script src="actors.js"></script><script src="actors-data.js"></script><script src="grip.js"></script><script src="fall.js"></script><script src="throw.js"></script><script src="game.js"></script><script src="menu.js"></script></html>

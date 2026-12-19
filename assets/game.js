@@ -57,7 +57,7 @@ function box(parent,c,x,y,z,w,h,d,tilt=0){
  return o;
 }
 function solid(c,x,z,w,h,d){
- box(null,c,x,h/2,z,w,h,d);walls.push([x,z,w/2+.31,d/2+.31]);
+ box(null,c,x,h/2,z,w,h,d);walls.push([x,z,w/2+.31,d/2+.31,h]);
 }
 function paint(w,h,draw){
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
@@ -150,6 +150,7 @@ function move(e){
 const selector=$('weapon'),magazines=capacity.slice();
 let slot=0,reloadLength=0;
 function equip(index){
+ if(grenade)stowGrenade();
  if(index===slot||!models[index])return;
  magazines[slot]=rounds;
  slot=index;selector.selectedIndex=index;rounds=magazines[index];
@@ -161,7 +162,7 @@ function equip(index){
 }
 selector.onchange=()=>{unlockAudio();equip(selector.selectedIndex);selector.blur()};
 function refill(){
- if(reload||rounds===capacity[slot])return;
+ if(grenade||reload||rounds===capacity[slot])return;
  reload=reloadLength=rounds?2.2:2.85;
  rig.play(rounds?'ReloadPartial_Calm01':'ReloadEmpty_Calm01',reloadLength);
 }
@@ -171,8 +172,9 @@ onpointerdown=e=>{
  if(e.target.closest("select"))return;
  e.target.setPointerCapture(e.pointerId);
  if(pad.contains(e.target)){stick=e.pointerId;move(e)}
- else if(e.target===aim||e.button===2){zoom=!zoom;aim.classList.toggle('on',zoom)}
- else if(e.target===fire)trigger=e.pointerId;
+ else if(e.target.closest('#grenade'))toggleGrenade();
+ else if(!grenade&&(e.target===aim||e.button===2)){zoom=!zoom;aim.classList.toggle('on',zoom)}
+ else if(e.target===fire){if(grenade)grenade.queued=true;else trigger=e.pointerId}
  else if(e.target===$('reload'))refill();
  else{look=e.pointerId;px=e.clientX;py=e.clientY}
 };
@@ -183,11 +185,15 @@ onpointercancel=onpointerup=e=>{
  if(trigger===e.pointerId)trigger=null
 };
 oncontextmenu=()=>false;
-onkeydown=e=>{if(inMenu||e.code==="Escape")return;unlockAudio();if(e.target.tagName==="SELECT")return;if(/^Digit[1-7]$/.test(e.code))equip(+e.code.slice(-1)-1);keys[e.code]=1;if(e.code==='KeyR')refill();if(e.code==='KeyQ'&&!e.repeat)aim.dispatchEvent(new Event('toggleScope'))};
+onkeydown=e=>{if(inMenu||e.code==="Escape")return;unlockAudio();if(e.target.tagName==="SELECT")return;if(/^Digit[1-7]$/.test(e.code))equip(+e.code.slice(-1)-1);keys[e.code]=1;if(e.code==='KeyG'&&!e.repeat)toggleGrenade();if(e.code==='Space'&&grenade)grenade.queued=true;if(e.code==='KeyR')refill();if(!grenade&&e.code==='KeyQ'&&!e.repeat)aim.dispatchEvent(new Event('toggleScope'))};
 aim.addEventListener('toggleScope',()=>{zoom=!zoom;aim.classList.toggle('on',zoom)});
 onkeyup=e=>keys[e.code]=0;
 function releaseInputs(){stick=look=trigger=null;mx=my=0;for(let k in keys)keys[k]=0;$('knob').style.transform=''};
 const ray=new T.Raycaster();
+function knockDown(obj){
+ sun.shadow.needsUpdate=true;obj.userData.timer=4;hit=.16;
+ $('score').textContent=String(++points).padStart(2,'0');
+}
 function shoot(){
  stats.shots++;
  rig.play('Fire',.24);
@@ -195,9 +201,7 @@ function shoot(){
  scene.updateMatrixWorld();ray.setFromCamera({x:0,y:0},cam);
  const obj=ray.intersectObjects(scene.children.filter(o=>o!==cam&&o.visible&&!o.userData.timer),true)[0]?.object;
  if(obj&&targets.includes(obj)&&!obj.userData.timer){
-  sun.shadow.needsUpdate=true;obj.userData.timer=4;hit=.16;
-  stats.hits++;
-  $('score').textContent=String(++points).padStart(2,'0')
+  knockDown(obj);stats.hits++;
  }
  if(!rounds)refill();
  saveStats()
@@ -229,14 +233,16 @@ function frame(now){
  cool-=dt;hit-=dt;
  if(reload>0){reload=Math.max(0,reload-dt);if(!reload){rounds=capacity[slot];rig.idle()}}
  updateTeam(dt);
- if((trigger!==null||keys.Space)&&cool<=0&&!reload&&rounds>0)shoot();
+ updateThrow(dt);
+ if(!grenade&&(trigger!==null||keys.Space)&&cool<=0&&!reload&&rounds>0)shoot();
 
  burst.intensity=cool>.05&&recoil>.025?2.2:0;
 
  $('reload').textContent=reload?Math.ceil(reload*10)/10:'↻';
  rig?.update(dt,pace,ads,sway,bob,lag,up,recoil,cool);
+ grenadePose(dt);
  $('dot').textContent=hit>0?'×':ads>.8?'':'·';
- $('ammo').textContent=reload?'СМЕНА МАГАЗИНА':rounds+' / ∞';
+ $('ammo').textContent=grenade?grenadeText():reload?'СМЕНА МАГАЗИНА':rounds+' / ∞';
  $('time').textContent=new Date(elapsed*1000).toISOString().slice(11,19);
  lens.uniforms.tick.value=Math.floor(elapsed*24)%100;
  renderer.setRenderTarget(rt);renderer.render(scene,cam);

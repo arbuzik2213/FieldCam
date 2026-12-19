@@ -11,6 +11,7 @@ function FCclip(id,spec,bytes){
   if(this.pose)return;
   const info=clips[id],rig=bindRigs[info[1]];
   this.rest=unpack64(rig[2],Float32Array);this.pose=this.rest.slice();
+  if(info[4])for(let j=0;j<this.rest.length;j+=10)this.rest.set([0,0,0,1,0,0,0,1,1,1],j);
   this.index=new Map(rig[0].map((k,i)=>[k.toLowerCase(),i]));
  },sample(time,once=false){
   this.init();
@@ -56,9 +57,16 @@ function makeBody(id){
   const bone=new T.Bone();bone.name=n.toLowerCase();bone.position.fromArray(rest,i*10+4);bone.quaternion.fromArray(rest,i*10);bone.scale.fromArray(rest,i*10+7);return bone
  });
  bones.forEach((b,i)=>(parents[i]<0?mesh:bones[parents[i]]).add(b));
+ addPackMorph(geo,bones);mesh.updateMorphTargets();
  mesh.bind(new T.Skeleton(bones));mesh.normalizeSkinWeights();
  mesh.castShadow=mesh.receiveShadow=true;mesh.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.9);
  mesh.userData.bones=bones;
+ // A helmet or a torso attachment can include the entire skeleton without
+ // any hand geometry. Such parts should never show a floating prop.
+ const fingers=names.map(n=>/^(hand|index|middle|thumb|ring|pinky).*_r$/i.test(n));
+ let palmVertices=0;
+ for(let j=0;j<joint.length&&palmVertices<18;j+=4)if(fingers[joint[j]])palmVertices++;
+ mesh.userData.hasPalm=palmVertices>=18;
  return mesh;
 }
 function poseBody(mesh,base,top){
@@ -79,16 +87,7 @@ function createTeam(){
   const [x,z]=locations[i];
   scene.add(actor);actor.position.set(x,0,z);actor.rotation.y=Math.PI;
   Object.assign(actor.userData,{x,z,phase:i*1.4,timer:0});
-  const mount=actor.getObjectByName('ik_hand_gun');
-  if(mount){
-   const weapon=new T.Group(),src=rigs[models[i]].root;src.updateWorldMatrix(true,true);
-   const inv=src.matrixWorld.clone().invert();
-   src.traverse(o=>{
-    if(!o.isMesh||!o.name||o.name==='Spare')return;
-    const part=new T.Mesh(o.geometry,o.material);part.raycast=()=>{};part.applyMatrix4(inv.clone().multiply(o.matrixWorld));weapon.add(part);
-   });
-   mount.add(weapon);weapon.position.set(0,-.022,.10);actor.userData.weapon=weapon;
-  }
+  holdItem(actor,'rifle',i);
   targets.push(actor);
  }
 }
@@ -98,14 +97,12 @@ function updateTeam(dt){
   const d=g.userData;
   if(d.timer>0){
    d.timer=Math.max(0,d.timer-dt);
-   const age=4-d.timer;
-   if(age<.24)poseBody(g,cycle('MM_HitReact_Back_Lgt_01',age,true));
-   else poseBody(g,cycle('ALS_CLF_GetUp_Back',Math.max(0,1.65-(age-.24)*2.4),true));
-   g.visible=age<2.6;
-   if(d.weapon)d.weapon.visible=age<.25;
+   g.visible=d.timer>1.4;
+   if(g.visible)updateFall(g,dt);
    if(d.timer)continue;
+   resetFall(g);
   }
-  g.visible=true;if(d.weapon)d.weapon.visible=true;
+  g.visible=true;
   const phase=elapsed*.98+d.phase;
   const stepX=d.x+(i?Math.sin(phase)*1.15:0);
   if(Math.hypot(stepX-x,d.z-z)>.75)g.position.x=stepX;
@@ -126,53 +123,109 @@ function loadEntry(type,id){
   document.head.append(el);
  });
 }
-let modelView,previewClip,revision=0,baseTime=0;
+let modelView,previewClip,revision=0,baseTime=0,previewMotion=null,previewBase=null,previewTime=-1;
+const idleAK='A_FP_AK_Idle_Loop01';
+function readyPose(actor,t){
+ poseBody(actor,cycle('ALS_N_Pose',0),cycle(idleAK,t));
+}
 function initGallery(){
  const cast=$('castSelect'),motion=$('moveSelect');
  castList.forEach((e,i)=>cast.add(new Option(e[0],i)));
  cast.value=castList.findIndex(e=>e[0]==='DefaultOperator');
- const choiceOptions=()=>{
-  const group=castList[+cast.value][4],names=bodies.get(+cast.value)?.[0];
+ const shortcuts=[...document.querySelectorAll('[data-motion]')];
+ function options(id){
+  const key=castList[id][4],names=bodies.get(id)[0].map(x=>x.toLowerCase());
+  const hasHands=modelView.userData.hasPalm&&names.includes('hand_r'),human=names.includes('pelvis');
+  const team=targets.some(t=>t.userData.castId===id);
+  const old=motion.value;
   motion.length=0;motion.add(new Option('Исходная поза',''));
+  if(team)motion.add(new Option('Падение на спину','fall'));
   clips.forEach(([label,rid],i)=>{
-   if(bindRigs[rid][0].some(x=>x.toLowerCase()==='pelvis')||group===rigNames[rid])motion.add(new Option(label,i));
+   if((human&&bindRigs[rid][0].some(x=>x.toLowerCase()==='pelvis'))||key===rigNames[rid])motion.add(new Option(label,i));
   });
-  const walk=clips.findIndex(c=>c[0]==='ALS_N_Walk_F');
-  if(names.some(n=>n.toLowerCase()==='pelvis'))motion.value=walk;
- };
+  motion.value=old||String(clips.findIndex(e=>e[0]===idleAK));
+  if(motion.selectedIndex<0)motion.value=String(clips.findIndex(e=>e[0]===idleAK));
+  if(!hasHands||motion.selectedIndex<0)motion.selectedIndex=0;
+  for(const btn of shortcuts)btn.disabled=btn.dataset.motion==='fall'?!team:!hasHands||!human;
+ }
  async function refresh(change){
   const my=++revision,id=+cast.value;
   $('castInfo').textContent='Загрузка…';
   try{
    if(change){
     await loadEntry('c',id);if(my!==revision)return;
-    choiceOptions();
     if(modelView){
-     display.remove(modelView);modelView.geometry.dispose();modelView.material.dispose();modelView.skeleton.dispose();
+     removeHeld(modelView);display.remove(modelView);modelView.geometry.dispose();modelView.material.dispose();modelView.skeleton.dispose();
      if(!targets.some(t=>t.userData.castId===modelView.userData.castId))bodies.delete(modelView.userData.castId);
     }
-    modelView=makeBody(id);modelView.userData.castId=id;modelView.frustumCulled=false;
-    modelView.geometry.computeBoundingBox();display.add(modelView);
+    previewClip=previewMotion=previewBase=null;
+    modelView=makeBody(id);Object.assign(modelView.userData,{castId:id,preview:true,phase:0});modelView.frustumCulled=false;
+    options(id);modelView.geometry.computeBoundingBox();display.add(modelView);
    }
-   const action=motion.value===''?null:await loadEntry('a',+motion.value);
+   const value=motion.value,isFall=value==='fall',spec=value&&!isFall?clips[+value]:null;
+   const label=spec?.[0]||'',kind=isFall?'rifle':gripKind(label);
+   const action=spec?await loadEntry('a',+value):null;
    if(my!==revision)return;
-   previewClip=action;modelView.skeleton.pose();baseTime=performance.now();
-   $('castInfo').textContent=(id+1)+' / '+castList.length+'  ·  '+castList[id][2]+' треуг.';
+   let base=null;
+   if(spec?.[4]){
+    const prefix=label.split('_').slice(0,3).join('_')+'_';
+    const key=clips.findIndex(c=>!c[4]&&c[0].startsWith(prefix)&&/Idle_Loop01$|_Pose$/.test(c[0]));
+    base=await loadEntry('a',key>=0?key:clips.findIndex(c=>c[0]===idleAK));
+    if(my!==revision)return;
+   }
+   previewClip=action;previewBase=base;previewMotion=spec||value;previewTime=-1;
+   resetFall(modelView);removeHeld(modelView);modelView.skeleton.pose();
+   if(modelView.userData.hasPalm)holdItem(modelView,kind,choice,label.startsWith('A_FP_AK_')?label.slice(8):'');
+   if(action)prepareThrow(modelView,label,action);
+   baseTime=performance.now();angle=tilt=0;
+   const substitute=kind==='rifle'&&!isFall&&!label.startsWith('A_FP_AK_');
+   const note=substitute?'Макет · '+selector.options[choice].text:
+    ({frag:'Граната',flash:'Светошумовая',knife:'Макет ножа',pistol:'Макет пистолета',rifle:selector.options[choice].text})[kind];
+   $('castInfo').textContent=(id+1)+' / '+castList.length+(modelView.userData.held?'   ·   '+note:'   ·   '+castList[id][2]+' треуг.');
+   for(const btn of shortcuts)btn.setAttribute('aria-pressed',String(btn.dataset.motion===(isFall?'fall':label)));
    dirty=true;
   }catch(err){$('castInfo').textContent='Не удалось открыть модель';console.error(err)}
  }
+ for(const btn of shortcuts)btn.onclick=()=>{
+  motion.value=btn.dataset.motion==='fall'?'fall':String(clips.findIndex(c=>c[0]===btn.dataset.motion));
+  refresh(false);
+ };
  cast.onchange=()=>refresh(true);motion.onchange=()=>refresh(false);
  $('castNext').onclick=()=>{cast.selectedIndex=(cast.selectedIndex+1)%cast.length;refresh(true)};
  $('castPrev').onclick=()=>{cast.selectedIndex=(cast.selectedIndex+cast.length-1)%cast.length;refresh(true)};
- return ()=>{if(!modelView)refresh(true)};
+ return ()=>{if(!modelView)refresh(true);else if(modelView.userData.held&&modelView.userData.held.index!==choice)refresh(false)};
 }
 function galleryFrame(now,cx,cy,aspect){
- const on=page==='people';stand.visible=!on;
+ const on=page==='people';stand.visible=page==='armory';
  if(!modelView)return;
- modelView.visible=on;if(!on)return;
- const g=modelView,box=g.geometry.boundingBox,mid=box.getCenter(new T.Vector3());
- const scale=Math.min(1.2,aspect*.92)/Math.max(.1,...castList[g.userData.castId][3]);
- g.scale.setScalar(scale);g.rotation.set(tilt,Math.PI+angle+.17,0,'YXZ');
+ const g=modelView;g.visible=on;if(!on)return;
+ const mid=g.geometry.boundingBox.getCenter(new T.Vector3()),fall=previewMotion==='fall';
+ const scale=Math.min(aspect<1?.52:1.29,aspect*.96)/Math.max(.1,...castList[g.userData.castId][3]);
+ g.scale.setScalar(scale);
+ const armed=!!g.userData.held;
+ g.rotation.set(tilt+(fall?.22:0),Math.PI+angle+(fall?1.08:armed?.83:.17),0,'YXZ');
+ if(fall){mid.z=.56;mid.y-=.13}
+ else if(armed)mid.z=-.12;
  g.position.set((2*cx-1)*aspect,cy*2-1,0).sub(mid.applyQuaternion(g.quaternion).multiplyScalar(scale));
- if(previewClip)poseBody(g,previewClip.sample((now-baseTime)/1000));
+ const t=Math.max(0,(now-baseTime)/1000);
+ if(fall){
+  const time=t%3.3;
+  if(previewTime<0||time<previewTime){resetFall(g);readyPose(g,0);previewTime=0}
+  const dt=Math.max(0,time-.62)-Math.max(0,previewTime-.62);
+  if(dt>0)updateFall(g,Math.min(dt,.2));
+  else if(time<=.62)readyPose(g,time);
+  previewTime=time;
+ }else if(previewClip){
+  const time=t%(Math.max(1,previewMotion[2]-1)/previewMotion[3]);
+  const clip=previewClip.sample(time,true);
+  if(previewBase){
+   poseBody(g,previewBase.sample(time));
+   const q=new T.Quaternion();
+   for(const bone of g.userData.bones){
+    const k=clip.index.get(bone.name);
+    if(k!==undefined)bone.quaternion.premultiply(q.fromArray(clip.pose,k*10).normalize());
+   }
+  }else poseBody(g,clip);
+  previewItem(g,time);
+ }
 }
